@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador de Sólidos 3D — Printaplab3dstore</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00E5FF;
+    --cyan-bright: #40F4FF;
+    --cyan-dim: #0099BB;
+    --magenta: #FF2D78;
+    --magenta-dim: #CC1155;
+    --teal: #00C8A0;
+    --teal-dim: #008870;
+    --bg: #0D1117;
+    --surface: #111820;
+    --surface2: #161E28;
+    --border: #1E2D3D;
+    --border-glow: rgba(0,229,255,0.2);
+    --text: #E8F4F8;
+    --muted: #4A6070;
+    --yellow-neon: #C8FF00;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(0,229,255,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(255,45,120,0.04) 0%, transparent 50%);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border-glow);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 20px rgba(0,229,255,0.06);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-box {
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(135deg, var(--cyan), var(--teal));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 18px;
+    color: #000;
+    clip-path: polygon(10% 0%, 90% 0%, 100% 10%, 100% 90%, 90% 100%, 10% 100%, 0% 90%, 0% 10%);
+  }
+
+  .logo-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(0,229,255,0.4);
+  }
+
+  .logo-tag {
+    background: transparent;
+    border: 1px solid var(--teal);
+    color: var(--teal);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 2px 7px;
+    font-family: 'Share Tech Mono', monospace;
+    text-shadow: 0 0 6px rgba(0,200,160,0.5);
+  }
+
+  .header-badge {
+    display: flex;
+    gap: 8px;
+  }
+
+  .badge {
+    border: 1px solid var(--border-glow);
+    padding: 4px 10px;
+    font-size: 11px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--cyan-dim);
+    letter-spacing: 1px;
+  }
+
+  /* HERO */
+  .hero {
+    padding: 32px 24px 20px;
+    border-bottom: 1px solid var(--border-glow);
+  }
+
+  .hero h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(22px, 4vw, 44px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    line-height: 1.1;
+    color: var(--text);
+  }
+
+  .hero h1 span {
+    color: var(--cyan);
+    text-shadow: 0 0 20px rgba(0,229,255,0.5);
+  }
+
+  .hero p {
+    margin-top: 10px;
+    font-size: 16px;
+    font-weight: 400;
+    color: #7A9BB0;
+    max-width: 600px;
+    line-height: 1.5;
+    font-family: 'Rajdhani', sans-serif;
+  }
+
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .hero-badge {
+    border: 1px solid var(--teal-dim);
+    color: var(--teal);
+    padding: 4px 12px;
+    font-size: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px rgba(0,200,160,0.4);
+  }
+
+  /* MAIN LAYOUT */
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    min-height: calc(100vh - 200px);
+  }
+
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; }
+    .controls { order: 2; border-top: 1px solid var(--border); }
+  }
+
+  /* 3D PREVIEW */
+  .preview-area {
+    position: relative;
+    background: var(--bg);
+    border-right: 1px solid var(--border-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 500px;
+    overflow: hidden;
+  }
+
+  .preview-area::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,229,255,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* Grid lines background */
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  canvas#previewCanvas {
+    position: relative;
+    z-index: 2;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  canvas#previewCanvas:active { cursor: grabbing; }
+
+  .dim-label {
+    position: absolute;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    z-index: 3;
+    pointer-events: none;
+    background: rgba(13,17,23,0.85);
+    padding: 2px 6px;
+    border: 1px solid var(--border-glow);
+    text-shadow: 0 0 8px rgba(0,229,255,0.5);
+  }
+
+  .dim-top { top: 18%; left: 50%; transform: translateX(-50%); }
+  .dim-bottom { bottom: 18%; left: 50%; transform: translateX(-50%); }
+  .dim-height { top: 50%; left: 8%; transform: translateY(-50%); }
+
+  /* CONTROLS */
+  .controls {
+    background: var(--surface);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+    border-left: 1px solid var(--border-glow);
+  }
+
+  .ctrl-section-title {
+    font-size: 11px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 3px;
+    color: var(--cyan-dim);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border-glow);
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ctrl-item label {
+    display: block;
+    font-size: 11px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .ctrl-item .sublabel {
+    font-size: 11px;
+    color: var(--teal);
+    font-family: 'Share Tech Mono', monospace;
+    margin-top: 4px;
+  }
+
+  .ctrl-item input[type="number"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .ctrl-item input[type="number"]:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0,229,255,0.15);
+    background: rgba(0,229,255,0.04);
+  }
+
+  .ctrl-item select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300E5FF' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+
+  .ctrl-item select:focus { border-color: var(--cyan); }
+
+  /* Shape selector */
+  .shape-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .shape-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .shape-btn svg { opacity: 0.4; transition: opacity 0.15s; }
+  .shape-btn:hover { border-color: var(--cyan-dim); color: var(--text); }
+  .shape-btn:hover svg { opacity: 0.7; }
+  .shape-btn.active {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: rgba(0,229,255,0.06);
+    box-shadow: 0 0 10px rgba(0,229,255,0.1) inset;
+  }
+  .shape-btn.active svg { opacity: 1; }
+
+  /* Download buttons */
+  .download-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .btn-dl {
+    background: linear-gradient(135deg, var(--cyan), var(--teal));
+    color: #000;
+    border: none;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+
+  .btn-dl:hover {
+    background: linear-gradient(135deg, var(--cyan-bright), var(--cyan));
+    box-shadow: 0 0 20px rgba(0,229,255,0.3);
+  }
+
+  .btn-dl-outline {
+    background: transparent;
+    color: var(--magenta);
+    border: 2px solid var(--magenta);
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+
+  .btn-dl-outline:hover {
+    background: rgba(255,45,120,0.1);
+    color: #FF6FA0;
+    box-shadow: 0 0 20px rgba(255,45,120,0.25);
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border-glow);
+    padding: 12px 14px;
+  }
+
+  .stat-item { font-family: 'Share Tech Mono', monospace; }
+  .stat-label { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .stat-value { font-size: 15px; color: var(--cyan); margin-top: 2px; text-shadow: 0 0 8px rgba(0,229,255,0.4); }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border-glow);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .footer-brand { color: var(--cyan); text-shadow: 0 0 8px rgba(0,229,255,0.3); }
+
+  /* Rotate hint */
+  .rotate-hint {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border-glow); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-box">P</div>
+    <span class="logo-name">Printaplab</span>
+    <span class="logo-tag">3DSTORE</span>
+  </div>
+  <div class="header-badge">
+    <span class="badge">STL</span>
+    <span class="badge">OBJ</span>
+    <span class="badge">OFFLINE</span>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>Generador de <span>Sólidos 3D</span></h1>
+  <p>Modelá cilindros y conos truncados con medidas reales en mm. Exportá STL o OBJ listo para imprimir. Los sólidos generados también pueden usarse como <strong>partes negativas y huecos</strong> en operaciones booleanas dentro de tu slicer o software de modelado.</p>
+  <div class="hero-badges">
+    <span class="hero-badge">STL BINARIO</span>
+    <span class="hero-badge">OBJ</span>
+    <span class="hero-badge">DIÁMETRO REAL</span>
+    <span class="hero-badge">100% OFFLINE</span>
+  </div>
+</div>
+
+<div class="app">
+  <!-- 3D PREVIEW -->
+  <div class="preview-area">
+    <div class="grid-bg"></div>
+    <canvas id="previewCanvas" width="520" height="460"></canvas>
+    <div class="dim-label dim-top" id="labelTop">⌀ 90.0 mm</div>
+    <div class="dim-label dim-bottom" id="labelBottom">⌀ 70.0 mm</div>
+    <div class="dim-label dim-height" id="labelHeight">↕ 100.0 mm</div>
+    <div class="rotate-hint">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      ARRASTRÁ PARA ROTAR
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+
+    <div>
+      <div class="ctrl-section-title">Tipo de forma</div>
+      <div class="shape-btns">
+        <button class="shape-btn active" data-shape="cylinder" onclick="setShape('cylinder')">
+          <svg width="28" height="28" viewBox="0 0 28 28"><ellipse cx="14" cy="6" rx="10" ry="4" stroke="#00E5FF" fill="none" stroke-width="1.5"/><line x1="4" y1="6" x2="4" y2="22" stroke="#00E5FF" stroke-width="1.5"/><line x1="24" y1="6" x2="24" y2="22" stroke="#00E5FF" stroke-width="1.5"/><ellipse cx="14" cy="22" rx="10" ry="4" stroke="#00E5FF" fill="rgba(255,107,0,0.2)" stroke-width="1.5"/></svg>
+          CILINDRO
+        </button>
+        <button class="shape-btn" data-shape="cone" onclick="setShape('cone')">
+          <svg width="28" height="28" viewBox="0 0 28 28"><ellipse cx="14" cy="22" rx="10" ry="4" stroke="#00E5FF" fill="rgba(255,107,0,0.2)" stroke-width="1.5"/><line x1="4" y1="22" x2="14" y2="4" stroke="#00E5FF" stroke-width="1.5"/><line x1="24" y1="22" x2="14" y2="4" stroke="#00E5FF" stroke-width="1.5"/></svg>
+          CONO
+        </button>
+        <button class="shape-btn" data-shape="frustum" onclick="setShape('frustum')">
+          <svg width="28" height="28" viewBox="0 0 28 28"><ellipse cx="14" cy="7" rx="6" ry="2.5" stroke="#00E5FF" fill="none" stroke-width="1.5"/><ellipse cx="14" cy="22" rx="10" ry="4" stroke="#00E5FF" fill="rgba(255,107,0,0.2)" stroke-width="1.5"/><line x1="8" y1="7" x2="4" y2="22" stroke="#00E5FF" stroke-width="1.5"/><line x1="20" y1="7" x2="24" y2="22" stroke="#00E5FF" stroke-width="1.5"/></svg>
+          TRONCO
+        </button>
+        <button class="shape-btn" data-shape="box" onclick="setShape('box')">
+          <svg width="28" height="28" viewBox="0 0 28 28"><rect x="5" y="8" width="14" height="14" stroke="#00E5FF" fill="rgba(255,107,0,0.1)" stroke-width="1.5"/><path d="M5 8 L12 3 L26 3 L26 17 L19 22" stroke="#00E5FF" fill="none" stroke-width="1.5"/><line x1="19" y1="8" x2="26" y2="3" stroke="#00E5FF" stroke-width="1.5"/><line x1="19" y1="22" x2="19" y2="8" stroke="#00E5FF" stroke-width="1.5"/></svg>
+          CAJA
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="ctrl-section-title">Dimensiones</div>
+      <div class="ctrl-group">
+        <div class="ctrl-item" id="dimDiamBase">
+          <label>Diámetro Base (mm)</label>
+          <input type="number" id="dBase" value="70" min="1" max="999" step="0.5" oninput="updateModel()">
+          <div class="sublabel" id="subDBase">radio 35.00 mm</div>
+        </div>
+        <div class="ctrl-item" id="dimDiamTop">
+          <label>Diámetro Superior (mm)</label>
+          <input type="number" id="dTop" value="90" min="0" max="999" step="0.5" oninput="updateModel()">
+          <div class="sublabel" id="subDTop">radio 45.00 mm</div>
+        </div>
+        <div class="ctrl-item" id="dimWidth">
+          <label id="lblWidth">Ancho (mm)</label>
+          <input type="number" id="dWidth" value="70" min="1" max="999" step="0.5" oninput="updateModel()" style="display:none">
+          <div class="sublabel" id="subWidth" style="display:none"></div>
+        </div>
+        <div class="ctrl-item" id="dimDepth" style="display:none">
+          <label>Profundidad (mm)</label>
+          <input type="number" id="dDepth" value="70" min="1" max="999" step="0.5" oninput="updateModel()">
+          <div class="sublabel" id="subDepth"></div>
+        </div>
+        <div class="ctrl-item">
+          <label>Altura (mm)</label>
+          <input type="number" id="dHeight" value="100" min="1" max="999" step="0.5" oninput="updateModel()">
+          <div class="sublabel" id="subHeight"></div>
+        </div>
+        <div class="ctrl-item">
+          <label>Resolución</label>
+          <select id="segments" onchange="updateModel()">
+            <option value="16">16 seg — rápido</option>
+            <option value="32">32 seg — normal</option>
+            <option value="64" selected>64 seg — suave ✓</option>
+            <option value="128">128 seg — ultra</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="ctrl-section-title">Estadísticas</div>
+      <div class="stats-bar">
+        <div class="stat-item">
+          <div class="stat-label">Vértices</div>
+          <div class="stat-value" id="statVerts">—</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Triángulos</div>
+          <div class="stat-value" id="statTris">—</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Volumen aprox.</div>
+          <div class="stat-value" id="statVol">—</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Tamaño STL</div>
+          <div class="stat-value" id="statSize">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="ctrl-section-title">Exportar</div>
+      <div class="download-btns">
+        <button class="btn-dl" onclick="downloadSTL()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 15V3M7 10l5 5 5-5"/><path d="M3 20h18"/></svg>
+          ↓ STL
+        </button>
+        <button class="btn-dl btn-dl-outline" onclick="downloadOBJ()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 15V3M7 10l5 5 5-5"/><path d="M3 20h18"/></svg>
+          ↓ OBJ
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <span>© 2025 <span class="footer-brand">PRINTAPLAB3DSTORE</span> — Todos los derechos reservados</span>
+  <span>Generado localmente</span>
+</footer>
+
+<script>
+// =============================================
+//  STATE & GEOMETRY
+// =============================================
+let currentShape = 'frustum';
+let geometry = null;
+let rotX = 0.35, rotY = 0.5;
+let dragging = false, lastX = 0, lastY = 0;
+
+function setShape(s) {
+  currentShape = s;
+  document.querySelectorAll('.shape-btn').forEach(b => b.classList.toggle('active', b.dataset.shape === s));
+  // Show/hide controls
+  const isBox = s === 'box';
+  const isCone = s === 'cone';
+  document.getElementById('dimDiamBase').style.display = isBox ? 'none' : '';
+  document.getElementById('dimDiamTop').style.display = (isBox || isCone) ? 'none' : '';
+  const wInput = document.getElementById('dWidth');
+  const wLabel = document.getElementById('lblWidth');
+  const depthDiv = document.getElementById('dimDepth');
+  if (isBox) {
+    wInput.style.display = '';
+    document.getElementById('subWidth').style.display = '';
+    wLabel.textContent = 'Ancho (mm)';
+    depthDiv.style.display = '';
+  } else {
+    wInput.style.display = 'none';
+    document.getElementById('subWidth').style.display = 'none';
+    depthDiv.style.display = 'none';
+  }
+  updateModel();
+}
+
+function buildGeometry() {
+  const dBase = parseFloat(document.getElementById('dBase').value) || 70;
+  const dTop = parseFloat(document.getElementById('dTop').value) || 90;
+  const height = parseFloat(document.getElementById('dHeight').value) || 100;
+  const segs = parseInt(document.getElementById('segments').value) || 64;
+  const width = parseFloat(document.getElementById('dWidth').value) || 70;
+  const depth = parseFloat(document.getElementById('dDepth').value) || 70;
+
+  const rBase = dBase / 2;
+  const rTop = currentShape === 'cone' ? 0 : (currentShape === 'cylinder' ? rBase : dTop / 2);
+
+  // Labels
+  document.getElementById('labelBottom').textContent = `⌀ ${dBase.toFixed(1)} mm`;
+  document.getElementById('labelTop').textContent = currentShape === 'cone' ? 'VÉRTICE' :
+    currentShape === 'cylinder' ? `⌀ ${dBase.toFixed(1)} mm` : `⌀ ${dTop.toFixed(1)} mm`;
+  document.getElementById('labelHeight').textContent = `↕ ${height.toFixed(1)} mm`;
+  document.getElementById('subDBase').textContent = `radio ${rBase.toFixed(2)} mm`;
+  document.getElementById('subDTop').textContent = `radio ${(dTop/2).toFixed(2)} mm`;
+
+  if (currentShape === 'box') {
+    return buildBox(width, depth, height);
+  }
+  return buildCylinder(rBase, rTop, height, segs);
+}
+
+function buildBox(w, d, h) {
+  const hx = w/2, hy = h/2, hz = d/2;
+  const verts = [
+    [-hx,-hy,-hz],[hx,-hy,-hz],[hx,hy,-hz],[-hx,hy,-hz],
+    [-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]
+  ];
+  const faces = [
+    [0,2,1],[0,3,2],[4,5,6],[4,6,7],
+    [0,1,5],[0,5,4],[2,3,7],[2,7,6],
+    [1,2,6],[1,6,5],[0,4,7],[0,7,3]
+  ];
+  return { verts, faces, rBase: hx, rTop: hx, height: h, segs: 4 };
+}
+
+function buildCylinder(rBase, rTop, height, segs) {
+  const verts = [];
+  const faces = [];
+  const h2 = height / 2;
+
+  // Bottom cap center
+  verts.push([0, -h2, 0]);
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    verts.push([Math.cos(a) * rBase, -h2, Math.sin(a) * rBase]);
+  }
+  // Top cap center
+  const topCenter = verts.length;
+  verts.push([0, h2, 0]);
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    verts.push([Math.cos(a) * rTop, h2, Math.sin(a) * rTop]);
+  }
+
+  // Bottom cap faces (index 0 = center, 1..segs = rim)
+  for (let i = 0; i < segs; i++) {
+    const a = 1 + i, b = 1 + ((i + 1) % segs);
+    faces.push([0, b, a]);
+  }
+  // Top cap faces
+  for (let i = 0; i < segs; i++) {
+    const a = topCenter + 1 + i, b = topCenter + 1 + ((i + 1) % segs);
+    faces.push([topCenter, a, b]);
+  }
+  // Side faces
+  for (let i = 0; i < segs; i++) {
+    const b0 = 1 + i, b1 = 1 + ((i + 1) % segs);
+    const t0 = topCenter + 1 + i, t1 = topCenter + 1 + ((i + 1) % segs);
+    faces.push([b0, b1, t1]);
+    faces.push([b0, t1, t0]);
+  }
+
+  return { verts, faces, rBase, rTop, height, segs };
+}
+
+function updateStats(geo) {
+  document.getElementById('statVerts').textContent = geo.verts.length.toLocaleString();
+  document.getElementById('statTris').textContent = geo.faces.length.toLocaleString();
+  // Approx volume
+  let vol = 0;
+  if (currentShape === 'box') {
+    const dw = parseFloat(document.getElementById('dWidth').value)||70;
+    const dd = parseFloat(document.getElementById('dDepth').value)||70;
+    const dh = parseFloat(document.getElementById('dHeight').value)||100;
+    vol = dw * dd * dh;
+  } else {
+    const h = parseFloat(document.getElementById('dHeight').value)||100;
+    const r1 = geo.rBase, r2 = geo.rTop;
+    vol = (Math.PI * h / 3) * (r1*r1 + r1*r2 + r2*r2);
+  }
+  const cm3 = vol / 1000;
+  document.getElementById('statVol').textContent = cm3 < 1000 ? cm3.toFixed(1) + ' cm³' : (cm3/1000).toFixed(2) + ' L';
+  const stlBytes = 84 + geo.faces.length * 50;
+  document.getElementById('statSize').textContent = stlBytes < 1024*1024 ? (stlBytes/1024).toFixed(0) + ' KB' : (stlBytes/1048576).toFixed(1) + ' MB';
+}
+
+// =============================================
+//  CANVAS RENDERER (Pure 2D projection)
+// =============================================
+const canvas = document.getElementById('previewCanvas');
+const ctx = canvas.getContext('2d');
+
+function project(v, rx, ry, scale) {
+  // Rotate Y
+  const cx = Math.cos(ry), sx = Math.sin(ry);
+  let x = v[0]*cx - v[2]*sx, y = v[1], z = v[0]*sx + v[2]*cx;
+  // Rotate X
+  const cx2 = Math.cos(rx), sx2 = Math.sin(rx);
+  let y2 = y*cx2 - z*sx2, z2 = y*sx2 + z*cx2;
+  // Orthographic
+  const W = canvas.width, H = canvas.height;
+  return [W/2 + x*scale, H/2 - y2*scale, z2];
+}
+
+function faceNormal(p0, p1, p2) {
+  const u = [p1[0]-p0[0], p1[1]-p0[1], p1[2]-p0[2]];
+  const v = [p2[0]-p0[0], p2[1]-p0[1], p2[2]-p0[2]];
+  return [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+}
+
+function drawScene() {
+  if (!geometry) return;
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const maxDim = Math.max(
+    geometry.rBase*2, geometry.rTop*2, geometry.height,
+    geometry.verts.reduce((m,v)=>Math.max(m,Math.abs(v[0]),Math.abs(v[1]),Math.abs(v[2])),0)*2
+  );
+  const scale = (Math.min(W, H) * 0.38) / (maxDim / 2 + 1);
+
+  // Project all verts
+  const projected = geometry.verts.map(v => project(v, rotX, rotY, scale));
+
+  // Compute & sort faces by depth + back-face cull
+  const light = [0.5, 1, 0.8];
+  const lLen = Math.sqrt(light[0]**2+light[1]**2+light[2]**2);
+  const lN = light.map(x=>x/lLen);
+
+  const renderFaces = geometry.faces.map(f => {
+    const p0 = projected[f[0]], p1 = projected[f[1]], p2 = projected[f[2]];
+    const depth = (p0[2]+p1[2]+p2[2])/3;
+    const n = faceNormal(p0,p1,p2);
+    const nLen = Math.sqrt(n[0]**2+n[1]**2+n[2]**2);
+    if (nLen === 0) return null;
+    const nN = n.map(x=>x/nLen);
+    // Back-face cull (z component of normal)
+    if (nN[2] < 0) return null;
+    const dot = Math.max(0, nN[0]*lN[0]+nN[1]*lN[1]+nN[2]*lN[2]);
+    return { f, p0, p1, p2, depth, dot };
+  }).filter(Boolean).sort((a,b)=>a.depth-b.depth);
+
+  // Draw faces
+  renderFaces.forEach(({f, p0, p1, p2, dot}) => {
+    const ambient = 0.15;
+    const brightness = ambient + dot * 0.85;
+
+    // Cyan gradient based on brightness
+    const r = Math.round(0 * brightness);
+    const g = Math.round(229 * brightness);
+    const b = Math.round(255 * brightness);
+
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.lineTo(p1[0], p1[1]);
+    ctx.lineTo(p2[0], p2[1]);
+    ctx.closePath();
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fill();
+    ctx.strokeStyle = `rgba(${r},${g},${b},0.2)`;
+    ctx.lineWidth = 0.3;
+    ctx.stroke();
+  });
+
+  // Glow effect
+  const cx = W/2, cy = H/2;
+  const grad = ctx.createRadialGradient(cx, cy+20, 10, cx, cy+20, 180);
+  grad.addColorStop(0, 'rgba(0,229,255,0.07)');
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function updateModel() {
+  geometry = buildGeometry();
+  updateStats(geometry);
+  drawScene();
+}
+
+// =============================================
+//  MOUSE / TOUCH ROTATE
+// =============================================
+canvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  rotY += (e.clientX - lastX) * 0.01;
+  rotX += (e.clientY - lastY) * 0.01;
+  lastX = e.clientX; lastY = e.clientY;
+  drawScene();
+});
+canvas.addEventListener('mouseup', () => dragging = false);
+canvas.addEventListener('mouseleave', () => dragging = false);
+
+canvas.addEventListener('touchstart', e => { dragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; });
+canvas.addEventListener('touchmove', e => {
+  if (!dragging) return;
+  e.preventDefault();
+  rotY += (e.touches[0].clientX - lastX) * 0.012;
+  rotX += (e.touches[0].clientY - lastY) * 0.012;
+  lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+  drawScene();
+}, { passive: false });
+canvas.addEventListener('touchend', () => dragging = false);
+
+// =============================================
+//  EXPORT STL BINARY
+// =============================================
+function downloadSTL() {
+  if (!geometry) return;
+  const { verts, faces } = geometry;
+  const buf = new ArrayBuffer(84 + faces.length * 50);
+  const view = new DataView(buf);
+  const name = getFileName();
+  const header = `Printaplab3dstore - ${name}`;
+  for (let i = 0; i < 80; i++) view.setUint8(i, i < header.length ? header.charCodeAt(i) : 0);
+  view.setUint32(80, faces.length, true);
+  let off = 84;
+  faces.forEach(f => {
+    const p0=verts[f[0]], p1=verts[f[1]], p2=verts[f[2]];
+    const n = faceNormal(p0,p1,p2);
+    const nLen = Math.sqrt(n[0]**2+n[1]**2+n[2]**2)||1;
+    view.setFloat32(off, n[0]/nLen, true); off+=4;
+    view.setFloat32(off, n[1]/nLen, true); off+=4;
+    view.setFloat32(off, n[2]/nLen, true); off+=4;
+    [p0,p1,p2].forEach(p => {
+      view.setFloat32(off, p[0], true); off+=4;
+      view.setFloat32(off, p[1], true); off+=4;
+      view.setFloat32(off, p[2], true); off+=4;
+    });
+    view.setUint16(off, 0, true); off+=2;
+  });
+  triggerDownload(new Blob([buf], {type:'application/octet-stream'}), name+'.stl');
+}
+
+// =============================================
+//  EXPORT OBJ
+// =============================================
+function downloadOBJ() {
+  if (!geometry) return;
+  const { verts, faces } = geometry;
+  const name = getFileName();
+  let lines = [`# Generado por Printaplab3dstore`, `# ${name}`, `o ${name}`, ''];
+  verts.forEach(v => lines.push(`v ${v[0].toFixed(4)} ${v[1].toFixed(4)} ${v[2].toFixed(4)}`));
+  lines.push('');
+  faces.forEach(f => lines.push(`f ${f[0]+1} ${f[1]+1} ${f[2]+1}`));
+  triggerDownload(new Blob([lines.join('\n')], {type:'text/plain'}), name+'.obj');
+}
+
+function getFileName() {
+  const h = parseFloat(document.getElementById('dHeight').value)||100;
+  const dB = parseFloat(document.getElementById('dBase').value)||70;
+  const dT = parseFloat(document.getElementById('dTop').value)||90;
+  const shapes = {cylinder:'cilindro', cone:'cono', frustum:'tronco', box:'caja'};
+  const s = shapes[currentShape]||currentShape;
+  return `printaplab_${s}_${dB}x${dT}x${h}mm`;
+}
+
+function triggerDownload(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// =============================================
+//  INIT
+// =============================================
+setShape('frustum');
+// Auto rotate animation on load
+let autoRot = 0;
+function autoAnimate() {
+  if (!dragging) {
+    rotY += 0.005;
+    drawScene();
+  }
+  if (autoRot++ < 200) requestAnimationFrame(autoAnimate);
+}
+autoAnimate();
+</script>
+</body>
+</html>
